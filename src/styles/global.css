@@ -1706,11 +1706,11 @@ button:disabled {
 }
 
 .plan__card--cta {
+  /* Keep the CTA in normal page flow (not sticky) so it never covers the plan cards. */
   background: #fff;
-  position: sticky;
-  bottom: 0;
-  z-index: 10;
+  position: static;
   padding: 28px 0;
+  margin-top: 8px;
   display: flex;
   flex-direction: column;
   align-items: center;
