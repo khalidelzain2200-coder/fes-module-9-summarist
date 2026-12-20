@@ -1,8 +1,12 @@
 import React, { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
 import { RootState } from "../redux/store";
-import { openAuthModal, SubscriptionPlan } from "../redux/authSlice";
+import {
+  openAuthModal,
+  SubscriptionPlan,
+  upgradePlan,
+} from "../redux/authSlice";
 import { Skeleton } from "../components/Skeleton";
 
 const PLAN_LABELS: Record<SubscriptionPlan, string> = {
@@ -14,7 +18,33 @@ const PLAN_LABELS: Record<SubscriptionPlan, string> = {
 export const SettingsPage: React.FC = () => {
   const dispatch = useDispatch();
   const user = useSelector((state: RootState) => state.auth.user);
+  const location = useLocation();
+  const navigate = useNavigate();
   const [loading, setLoading] = useState(true);
+  const [checkoutMessage, setCheckoutMessage] = useState<string | null>(null);
+
+  // Stripe sends the user back here after a successful checkout
+  useEffect(() => {
+    const params = new URLSearchParams(location.search);
+    const checkout = params.get("checkout");
+    const plan = params.get("plan");
+
+    if (
+      checkout === "success" &&
+      (plan === "premium" || plan === "premium-plus")
+    ) {
+      if (user) {
+        dispatch(upgradePlan(plan));
+      }
+      setCheckoutMessage(
+        plan === "premium-plus"
+          ? "Success! Your Premium Plus Yearly subscription (7-day free trial) is now active."
+          : "Success! Your Premium Monthly subscription is now active."
+      );
+      // Remove the query string from the URL
+      navigate("/settings", { replace: true });
+    }
+  }, [location.search, user, dispatch, navigate]);
 
   useEffect(() => {
     const timer = setTimeout(() => setLoading(false), 200);
@@ -25,6 +55,12 @@ export const SettingsPage: React.FC = () => {
     <div className="row">
       <div className="container">
         <div className="section__title page__title">Settings</div>
+
+        {checkoutMessage && (
+          <div className="settings__checkout--success" role="status">
+            {checkoutMessage}
+          </div>
+        )}
 
         {loading ? (
           <div className="settings__skeleton">

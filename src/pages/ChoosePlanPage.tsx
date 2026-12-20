@@ -1,15 +1,18 @@
 import React, { useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import { useNavigate } from "react-router-dom";
 import { AiFillFileText } from "react-icons/ai";
 import { RiPlantFill } from "react-icons/ri";
 import { FaHandshake } from "react-icons/fa";
-import { IoChevronDown, IoClose } from "react-icons/io5";
+import { IoChevronDown } from "react-icons/io5";
 import { RootState } from "../redux/store";
-import { openAuthModal, upgradePlan } from "../redux/authSlice";
+import { openAuthModal } from "../redux/authSlice";
 import { Footer } from "../components/Footer";
 
 type SelectedPlan = "yearly" | "monthly";
+
+// Stripe Test Mode Payment Links
+const STRIPE_YEARLY_LINK = "https://buy.stripe.com/test_6oUfZb7K3eUjeNugkwbo401";
+const STRIPE_MONTHLY_LINK = "https://buy.stripe.com/test_00w7sF5BV9zZ5cUecobo400";
 
 const FAQ_ITEMS = [
   {
@@ -37,27 +40,22 @@ const FAQ_ITEMS = [
 
 export const ChoosePlanPage: React.FC = () => {
   const dispatch = useDispatch();
-  const navigate = useNavigate();
   const user = useSelector((state: RootState) => state.auth.user);
 
   const [selectedPlan, setSelectedPlan] = useState<SelectedPlan>("yearly");
   const [openFaq, setOpenFaq] = useState<number | null>(0);
-  const [showCheckoutModal, setShowCheckoutModal] = useState(false);
 
   const handleStartPlan = () => {
     if (!user) {
       dispatch(openAuthModal("login"));
       return;
     }
-    setShowCheckoutModal(true);
-  };
-
-  const handleConfirmUpgrade = () => {
-    dispatch(
-      upgradePlan(selectedPlan === "yearly" ? "premium-plus" : "premium")
-    );
-    setShowCheckoutModal(false);
-    navigate("/for-you");
+    // Send the user to the real Stripe checkout page for the selected plan
+    const link =
+      selectedPlan === "yearly" ? STRIPE_YEARLY_LINK : STRIPE_MONTHLY_LINK;
+    window.location.href = user.email
+      ? link + "?prefilled_email=" + encodeURIComponent(user.email)
+      : link;
   };
 
   return (
@@ -206,49 +204,6 @@ export const ChoosePlanPage: React.FC = () => {
 
       <Footer />
 
-      {showCheckoutModal && (
-        <div
-          className="auth__overlay"
-          onClick={() => setShowCheckoutModal(false)}
-          role="dialog"
-          aria-modal="true"
-          aria-label="Demo checkout confirmation"
-        >
-          <div className="auth__modal" onClick={(e) => e.stopPropagation()}>
-            <button
-              type="button"
-              className="auth__close--btn"
-              onClick={() => setShowCheckoutModal(false)}
-              aria-label="Close checkout modal"
-            >
-              <IoClose size={28} />
-            </button>
-            <div className="auth__content">
-              <h2 className="auth__title">Confirm Test Subscription</h2>
-              <p className="checkout__desc">
-                You are upgrading <b>{user?.email}</b> to{" "}
-                <b>
-                  {selectedPlan === "yearly"
-                    ? "Premium Plus Yearly ($99.99/year — 7-day free trial)"
-                    : "Premium Monthly ($9.99/month)"}
-                </b>
-                .
-              </p>
-              <p className="checkout__note">
-                Test mode: no real card or payment is charged. Your account will
-                immediately unlock all Premium books and audio summaries.
-              </p>
-              <button
-                type="button"
-                className="btn auth__submit--btn"
-                onClick={handleConfirmUpgrade}
-              >
-                Confirm &amp; Upgrade
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 };
