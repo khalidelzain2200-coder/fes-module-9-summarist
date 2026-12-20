@@ -1988,3 +1988,14 @@ button:disabled {
     height: 240px;
   }
 }
+
+.settings__checkout--success {
+  background-color: #e6f6ec;
+  border: 1px solid #2bd97c;
+  border-radius: 4px;
+  color: #032b41;
+  font-size: 16px;
+  font-weight: 500;
+  margin-bottom: 24px;
+  padding: 16px;
+}
